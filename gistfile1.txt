@@ -1,0 +1,658 @@
+import tkinter as tk
+import random
+
+# ==================================================
+# CONFIGURAÇÕES
+# ==================================================
+
+TAMANHO_GRADE = 14
+ALFABETO = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+MAX_SELECAO = 8
+
+FASES = [
+
+    {
+        "tema": "TECNOLOGIA",
+        "palavras": [
+            "TELEFONE",
+            "ALAVANCA",
+            "ROBOTICA",
+            "RELOGIO"
+        ]
+    },
+
+    {
+        "tema": "Games",
+        "palavras": [
+            "MARIO",
+            "SONIC",
+            "ZELDA",
+            "TETRIS"
+        ]
+    },
+
+    {
+        "tema": "Espaco",
+        "palavras": [
+            "PLUTAO",
+            "COMETA",
+            "NEBULOSA",
+            "GALAXIA"
+        ]
+    }
+]
+
+# ==================================================
+# VARIÁVEIS
+# ==================================================
+
+fase_atual = 0
+
+grade = []
+botoes = []
+
+selecionados = []
+palavras_encontradas = []
+
+posicoes_palavras = {}
+
+# ==================================================
+# CRIAR GRADE VAZIA
+# ==================================================
+
+def criar_grade():
+
+    nova_grade = []
+
+    for linha in range(TAMANHO_GRADE):
+
+        linha_atual = []
+
+        for coluna in range(TAMANHO_GRADE):
+
+            linha_atual.append("")
+
+        nova_grade.append(linha_atual)
+
+    return nova_grade
+
+# ==================================================
+# INSERIR PALAVRA
+# ==================================================
+
+def inserir_palavra(palavra):
+
+    colocado = False
+
+    while not colocado:
+
+        direcao = random.choice([
+            "horizontal",
+            "vertical"
+        ])
+
+        posicoes = []
+
+        pode_colocar = True
+
+        # ==================================================
+        # HORIZONTAL
+        # ==================================================
+
+        if direcao == "horizontal":
+
+            linha = random.randint(
+                0,
+                TAMANHO_GRADE - 1
+            )
+
+            coluna = random.randint(
+                0,
+                TAMANHO_GRADE - len(palavra)
+            )
+
+            # VERIFICAR CONFLITOS
+            for i in range(len(palavra)):
+
+                letra_atual = grade[linha][coluna + i]
+
+                if (
+                    letra_atual != ""
+                    and letra_atual != palavra[i]
+                ):
+
+                    pode_colocar = False
+
+            # INSERIR
+            if pode_colocar:
+
+                for i in range(len(palavra)):
+
+                    grade[linha][coluna + i] = palavra[i]
+
+                    posicoes.append(
+                        (linha, coluna + i)
+                    )
+
+        # ==================================================
+        # VERTICAL
+        # ==================================================
+
+        else:
+
+            linha = random.randint(
+                0,
+                TAMANHO_GRADE - len(palavra)
+            )
+
+            coluna = random.randint(
+                0,
+                TAMANHO_GRADE - 1
+            )
+
+            # VERIFICAR CONFLITOS
+            for i in range(len(palavra)):
+
+                letra_atual = grade[linha + i][coluna]
+
+                if (
+                    letra_atual != ""
+                    and letra_atual != palavra[i]
+                ):
+
+                    pode_colocar = False
+
+            # INSERIR
+            if pode_colocar:
+
+                for i in range(len(palavra)):
+
+                    grade[linha + i][coluna] = palavra[i]
+
+                    posicoes.append(
+                        (linha + i, coluna)
+                    )
+
+        # ==================================================
+        # FINALIZAR
+        # ==================================================
+
+        if pode_colocar:
+
+            posicoes_palavras[palavra] = posicoes
+
+            colocado = True
+
+# ==================================================
+# LIMPAR SELEÇÃO
+# ==================================================
+
+def limpar_selecao():
+
+    global selecionados
+
+    for linha, coluna in selecionados:
+
+        correto = False
+
+        for palavra in palavras_encontradas:
+
+            if (linha, coluna) in posicoes_palavras[palavra]:
+
+                correto = True
+
+        if not correto:
+
+            botoes[linha][coluna].config(
+                bg="#111111"
+            )
+
+    selecionados = []
+
+# ==================================================
+# CARREGAR FASE
+# ==================================================
+
+def carregar_fase():
+
+    global grade
+    global selecionados
+    global palavras_encontradas
+    global posicoes_palavras
+
+    selecionados = []
+    palavras_encontradas = []
+    posicoes_palavras = {}
+
+    grade = criar_grade()
+
+    fase = FASES[fase_atual]
+
+    # INSERIR PALAVRAS
+    for palavra in fase["palavras"]:
+
+        inserir_palavra(palavra)
+
+    # COMPLETAR ESPAÇOS VAZIOS
+    for linha in range(TAMANHO_GRADE):
+
+        for coluna in range(TAMANHO_GRADE):
+
+            if grade[linha][coluna] == "":
+
+                grade[linha][coluna] = random.choice(ALFABETO)
+
+    atualizar_interface()
+
+    botao_proxima.config(
+        state="disabled",
+        bg="#1E3A5F"
+    )
+
+# ==================================================
+# ATUALIZAR INTERFACE
+# ==================================================
+
+def atualizar_interface():
+
+    fase = FASES[fase_atual]
+
+    titulo_fase.config(
+        text=f"FASE {fase_atual + 1}"
+    )
+
+    tema_label.config(
+        text=f"Tema: {fase['tema']}"
+    )
+
+    terminal.config(
+        text="🔎 Encontre todas as palavras"
+    )
+
+    atualizar_lista()
+
+    for linha in range(TAMANHO_GRADE):
+
+        for coluna in range(TAMANHO_GRADE):
+
+            botoes[linha][coluna].config(
+                text=grade[linha][coluna],
+                bg="#111111",
+                fg="white"
+            )
+
+# ==================================================
+# LISTA DE PALAVRAS
+# ==================================================
+
+def atualizar_lista():
+
+    fase = FASES[fase_atual]
+
+    texto = ""
+
+    for palavra in fase["palavras"]:
+
+        if palavra in palavras_encontradas:
+
+            texto += f"✔ {palavra}\n"
+
+        else:
+
+            texto += f"• {palavra}\n"
+
+    lista_palavras.config(
+        text=texto
+    )
+
+# ==================================================
+# CLICAR LETRA
+# ==================================================
+
+def clicar_letra(linha, coluna):
+
+    if (linha, coluna) in selecionados:
+        return
+
+    if len(selecionados) >= MAX_SELECAO:
+
+        terminal.config(
+            text="❌ Limite de letras atingido"
+        )
+
+        return
+
+    selecionados.append(
+        (linha, coluna)
+    )
+
+    botoes[linha][coluna].config(
+        bg="#00AEEF"
+    )
+
+    verificar_palavra()
+
+# ==================================================
+# VERIFICAR PALAVRAS
+# ==================================================
+
+def verificar_palavra():
+
+    fase = FASES[fase_atual]
+
+    encontrou = False
+
+    for palavra in fase["palavras"]:
+
+        if palavra in palavras_encontradas:
+            continue
+
+        posicoes = posicoes_palavras[palavra]
+
+        acertou = True
+
+        for posicao in posicoes:
+
+            if posicao not in selecionados:
+
+                acertou = False
+
+        if acertou:
+
+            encontrou = True
+
+            palavras_encontradas.append(
+                palavra
+            )
+
+            for linha, coluna in posicoes:
+
+                botoes[linha][coluna].config(
+                    bg="#00CC66"
+                )
+
+            terminal.config(
+                text=f"✔ Palavra encontrada: {palavra}"
+            )
+
+            limpar_selecao()
+
+    if not encontrou and len(selecionados) >= MAX_SELECAO:
+
+        terminal.config(
+            text="❌ Palavra incorreta"
+        )
+
+        limpar_selecao()
+
+    atualizar_lista()
+
+    # ==================================================
+    # VITÓRIA
+    # ==================================================
+
+    if len(palavras_encontradas) == len(fase["palavras"]):
+
+        terminal.config(
+            text="🏆 Fase concluída!"
+        )
+
+        botao_proxima.config(
+            state="normal",
+            bg="#0066FF"
+        )
+
+# ==================================================
+# PRÓXIMA FASE
+# ==================================================
+
+def proxima_fase():
+
+    global fase_atual
+
+    if fase_atual < len(FASES) - 1:
+
+        fase_atual += 1
+
+        carregar_fase()
+
+    else:
+
+        terminal.config(
+            text="👑 VOCÊ ZEROU O JOGO!"
+        )
+
+        botao_proxima.config(
+            state="disabled"
+        )
+
+# ==================================================
+# JANELA
+# ==================================================
+
+janela = tk.Tk()
+
+janela.title("Caça-Palavras")
+
+janela.geometry("1000x850")
+
+janela.configure(bg="#050505")
+
+# ==================================================
+# FRAME CENTRAL
+# ==================================================
+
+frame = tk.Frame(
+    janela,
+    bg="#050505"
+)
+
+frame.place(
+    relx=0.5,
+    rely=0.5,
+    anchor="center"
+)
+
+# ==================================================
+# TÍTULO
+# ==================================================
+
+titulo = tk.Label(
+    frame,
+    text="CAÇA-PALAVRAS",
+    font=("Arial", 26, "bold"),
+    fg="white",
+    bg="#050505"
+)
+
+titulo.pack(
+    pady=(5, 10)
+)
+
+# ==================================================
+# FASE
+# ==================================================
+
+titulo_fase = tk.Label(
+    frame,
+    text="",
+    font=("Arial", 18, "bold"),
+    fg="#FFC400",
+    bg="#050505"
+)
+
+titulo_fase.pack()
+
+# ==================================================
+# TEMA
+# ==================================================
+
+tema_label = tk.Label(
+    frame,
+    text="",
+    font=("Arial", 14),
+    fg="#00FF88",
+    bg="#050505"
+)
+
+tema_label.pack(
+    pady=(0, 10)
+)
+
+# ==================================================
+# TERMINAL
+# ==================================================
+
+terminal = tk.Label(
+    frame,
+    text="",
+    font=("Consolas", 12, "bold"),
+    fg="#39FF14",
+    bg="#000000",
+    width=30,
+    height=2,
+    relief="solid",
+    borderwidth=2
+)
+
+terminal.pack(
+    pady=10
+)
+
+# ==================================================
+# GRADE
+# ==================================================
+
+frame_grade = tk.Frame(
+    frame,
+    bg="#050505"
+)
+
+frame_grade.pack(
+    pady=5
+)
+
+for linha in range(TAMANHO_GRADE):
+
+    linha_botoes = []
+
+    for coluna in range(TAMANHO_GRADE):
+
+        botao = tk.Button(
+            frame_grade,
+            text="",
+            width=2,
+            height=1,
+            font=("Arial", 10, "bold"),
+            bg="#111111",
+            fg="white",
+            relief="solid",
+            borderwidth=1,
+            activebackground="#333333",
+            command=lambda l=linha, c=coluna:
+            clicar_letra(l, c)
+        )
+
+        botao.grid(
+            row=linha,
+            column=coluna,
+            padx=2,
+            pady=2
+        )
+
+        linha_botoes.append(botao)
+
+    botoes.append(linha_botoes)
+
+# ==================================================
+# PALAVRAS
+# ==================================================
+
+titulo_palavras = tk.Label(
+    frame,
+    text="PALAVRAS:",
+    font=("Arial", 14, "bold"),
+    fg="white",
+    bg="#050505"
+)
+
+titulo_palavras.pack(
+    pady=(10, 5)
+)
+
+lista_palavras = tk.Label(
+    frame,
+    text="",
+    font=("Arial", 12),
+    fg="white",
+    bg="#101010",
+    justify="left",
+    width=18,
+    height=5,
+    relief="solid",
+    borderwidth=1
+)
+
+lista_palavras.pack()
+
+# ==================================================
+# BOTÕES
+# ==================================================
+
+frame_botoes = tk.Frame(
+    frame,
+    bg="#050505"
+)
+
+frame_botoes.pack(
+    pady=15
+)
+
+# BOTÃO LIMPAR
+botao_limpar = tk.Button(
+    frame_botoes,
+    text="Limpar",
+    font=("Arial", 12, "bold"),
+    bg="#FF8800",
+    fg="white",
+    width=12,
+    height=1,
+    command=limpar_selecao
+)
+
+botao_limpar.grid(
+    row=0,
+    column=0,
+    padx=10
+)
+
+# BOTÃO PRÓXIMA FASE
+botao_proxima = tk.Button(
+    frame_botoes,
+    text="Próxima Fase",
+    font=("Arial", 12, "bold"),
+    bg="#1E3A5F",
+    fg="white",
+    width=14,
+    height=1,
+    state="disabled",
+    command=proxima_fase
+)
+
+botao_proxima.grid(
+    row=0,
+    column=1,
+    padx=10
+)
+
+# ==================================================
+# INICIAR JOGO
+# ==================================================
+
+carregar_fase()
+
+# ==================================================
+# LOOP
+# ==================================================
+
+janela.mainloop()
